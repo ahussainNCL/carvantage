@@ -3,34 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#F4F4F2">
-<title>Car · Carvantage</title>
-<meta name="description" content="Full details, service history and condition notes.">
-<meta property="og:type" content="product">
+<title>Car for sale | Carvantage</title>
+<meta name="description" content="Price, mileage, MOT date, service history and every mark on the car.">
+<link rel="canonical" href="https://carvantage.uk/car.html">
+<meta property="og:type" content="website">
 <meta property="og:site_name" content="Carvantage">
-<meta property="og:title" content="Car · Carvantage">
-<meta property="og:description" content="Full details, service history and condition notes.">
+<meta property="og:title" content="Car for sale | Carvantage">
+<meta property="og:description" content="Price, mileage, MOT date, service history and every mark on the car.">
 <meta property="og:url" content="https://carvantage.uk/car.html">
 <meta property="og:image" content="https://carvantage.uk/assets/img/og.png">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f4fff">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/sora.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/fonts.css">
-<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="preload" href="assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/lexend-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/site.css">
 </head>
 <body>
-<header id="site-head"></header>
-<main>
-  <div class="wrap">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="index.html">Home</a><span>/</span><a href="cars.html">Cars for sale</a><span>/</span><span id="crumb" aria-current="page"></span></nav>
-    <div id="car" class="car-layout"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site dark">
+  <div class="in top">
+    <a class="logo vf" href="index.html" aria-label="Carvantage home">carvantage</a>
+    <nav aria-label="Main"><a href="cars.html" aria-current="page">Cars</a><a href="sell.html">Sell yours</a><a href="index.html#buying">How buying works</a><a href="index.html#contact">Contact</a><a class="btn w" data-wa="Hi, I've been looking at the cars on your website." href="https://wa.me/447834850055">WhatsApp</a></nav>
   </div>
+</header>
+<main id="main">
+<div id="car" class="wait"><div class="in page"><p>Loading the car</p></div></div>
 </main>
-<footer id="site-foot"></footer>
-<script src="assets/js/cars.js"></script>
-<script src="assets/js/site.js"></script>
-<script src="assets/js/car.js"></script>
+<footer class="foot dark">
+  <div class="in">
+    <p class="big vf" aria-hidden="true">carvantage</p>
+    <div class="x">
+      <p>Quality used cars in Altrincham</p>
+      <nav aria-label="Footer"><a href="cars.html">Cars</a><a href="sell.html">Sell yours</a><a href="index.html#buying">How buying works</a><a href="index.html#contact">Contact</a><a href="privacy.html">Privacy</a></nav>
+    </div>
+    <p class="legal" id="legal" hidden></p>
+  </div>
+</footer>
+<script type="module" src="assets/js/car.js"></script>
 </body>
 </html>

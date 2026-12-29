@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carvantage admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f4fff">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/img/icon-180.png">
+<link rel="manifest" href="assets/admin.webmanifest">
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/admin.css">
+</head>
+<body class="adm">
+<div class="demo dark" id="demo" hidden><div class="in">Demo with sample cars<span><a href="index.html">See the site</a><button type="button">Reset</button></span></div></div>
+<header class="abar dark"><div class="in"><a class="logo vf" href="#cars" aria-label="Carvantage admin">carvantage</a><a class="tosite" href="index.html">View site</a></div></header>
+<nav id="nav" class="anav" aria-label="Admin" hidden><div class="in">
+  <a href="#cars"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-4l2.5-5.5h13L21 12v4M3 12h18M3 16h18v3h-3v-3M6 16v3H3v-3"/></svg>Cars</a>
+  <a href="#messages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>Messages<b id="badge" hidden></b></a>
+  <a href="#settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a>
+</div></nav>
+<main id="view" class="in"><p class="loading">Loading</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="assets/js/vendor/supabase-2.121.0.js"></script>
+<script type="module" src="assets/js/admin/admin.js"></script>
+</body>
+</html>
