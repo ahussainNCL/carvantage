@@ -4,12 +4,12 @@ import { gbp, title, facts, drive } from "./format.js";
 import { drawing } from "./art.js";
 import { photoUrl } from "./store.js";
 
-const label = c => c.status === "reserved" ? "Reserved" : c.status === "sold" ? "Sold" : gbp(c.price);
-const line = c => c.photos.length > 1 ? `${c.photos.length} photos` : "";
-const marks = c => c.marks.length ? `${c.marks.length} ${c.marks.length === 1 ? "mark" : "marks"} shown` : "";
-export const bays = list => html`<ul class="bays${list.length < 4 ? " few" : ""}">${list.map(c => html`<li class="${c.status === "available" ? "" : "off"}"><a href="car.html?id=${c.slug}">
-<span class="pic${c.photos.length ? " photo" : ""}">${c.photos.length ? html`<img src="${photoUrl(c.photos[0], true)}" alt="" loading="lazy" width="400" height="300">` : raw(drawing(c))}</span>
-<span class="t"><b>${title(c)}</b><span class="pr">${label(c)}</span><small>${facts(c)}<br>${drive(c)}${line(c) || marks(c) ? raw("<br>") : ""}${[line(c), marks(c)].filter(Boolean).join(", ")}</small></span></a></li>`)}</ul>`;
+const FLAG = { reserved: "Reserved", sold: "Sold" };
+const proof = c => [c.photos.length > 1 && `${c.photos.length} photos`, c.marks.length && `${c.marks.length} ${c.marks.length === 1 ? "mark" : "marks"} shown`].filter(Boolean).join(", ");
+const bay = c => html`<li><a href="car.html?id=${c.slug}">
+<span class="pic${c.photos.length ? " photo" : ""}">${FLAG[c.status] ? html`<span class="was">${FLAG[c.status]}</span>` : ""}${c.photos.length ? html`<img src="${photoUrl(c.photos[0], true)}" alt="" loading="lazy" width="400" height="260">` : html`<span class="rest">${raw(drawing(c))}</span>`}</span>
+<span class="t"><b>${title(c)}</b>${c.status === "sold" ? "" : html`<span class="pr">${gbp(c.price)}</span>`}<small>${[facts(c), drive(c).toLowerCase()].filter(Boolean).join(", ")}</small>${proof(c) ? html`<span class="mk"><i class="vf"></i>${proof(c)}</span>` : ""}</span></a></li>`;
+export const bays = list => html`<ul class="bays${list.length < 3 ? " few" : ""}">${list.map(bay)}</ul>`;
 
 export const chips = types => html`${["", ...types].map((t, i) => html`<span><input type="radio" name="type" id="type-${i}" value="${t}"${i ? "" : raw(" checked")}><label for="type-${i}">${t || "Any type"}</label></span>`)}`;
 export const typesIn = cars => ["Small hatchback", "Hatchback", "Estate", "Saloon", "SUV", "People carrier", "Convertible", "Coupe", "Van"].filter(t => cars.some(c => c.body === t));

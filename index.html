@@ -26,14 +26,13 @@
 <header class="site dark">
   <div class="in top">
     <a class="logo vf" href="index.html" aria-label="Carvantage home">carvantage</a>
-    <nav aria-label="Main"><a href="cars.html">Cars</a><a href="sell.html">Sell yours</a><a href="index.html#buying">How buying works</a><a href="index.html#contact">Contact</a></nav>
+    <nav aria-label="Main"><a href="cars.html">Cars</a><a href="sell.html">Sell yours</a><a href="index.html#buying">How buying works</a><a href="index.html#contact">Contact</a><a class="btn w" data-wa="Hi, I've been looking at the cars on your website." href="https://wa.me/447834850055">WhatsApp</a></nav>
   </div>
 </header>
 <div class="hero dark" id="hero" data-s="2">
-  <div class="in">
-    <h1 class="words"><button type="button" aria-pressed="false">Inspected.</button><button type="button" aria-pressed="false">Prepped.</button><button type="button" aria-pressed="true">Ready.</button></h1>
-    <div class="stage"><div class="road"></div><div class="rig" id="rig"></div></div>
-  </div>
+  <div class="ground" id="ground"></div>
+  <div class="in"><h1 class="words"><button type="button" aria-pressed="false">Inspected.<i></i></button><button type="button" aria-pressed="false">Prepped.<i></i></button><button type="button" aria-pressed="true">Ready.<i></i></button></h1></div>
+  <div class="in"><div class="stage"><div class="rig" id="rig"></div><div class="floor3" id="floor"><div class="mirror" id="mirror"></div></div></div></div>
   <div class="under"><div class="in">
     <p id="say" aria-live="polite">Cleaned, checked and priced. No admin fees, and part exchange is welcome.</p>
     <div class="acts"><a class="btn w" href="cars.html">See the cars</a><a class="btn o" href="sell.html">Sell yours</a></div>
@@ -47,13 +46,16 @@
       <fieldset><legend class="sr">Type of car</legend><div class="chips" id="types"></div></fieldset>
     </div>
   </div>
-  <div id="bays" class="wait" aria-live="polite"></div>
+  <div id="bays" class="wait walk" aria-live="polite"></div>
   <p class="more" id="more" hidden><a class="btn" href="cars.html">See all the cars</a></p>
 </div></section>
 
-<section class="std band dark"><div class="in">
-  <div><h2>We point at the faults before you do</h2><p>A £3,000 car has lived a bit. Open any listing and the brackets land on each mark, so you know what you're coming to see.</p></div>
-  <ul>
+<section class="torch dark"><div class="in">
+  <div class="two"><h2>We point at the faults before you do</h2><p>Every car gets gone over like this, and what we find goes in its listing. Drag the torch across this one. There are four things to find.</p></div>
+  <div class="bench" id="bench" tabindex="0" role="application" aria-label="A car in the dark. Use the arrow keys to move the torch, or press the lights button to see all four marks."></div>
+  <ul class="finds" id="finds"></ul>
+  <div class="tally"><p id="tally" aria-live="polite">0 of 4 found</p><button class="btn o" type="button" id="lights">Switch the lights on</button></div>
+  <ul class="deal">
     <li><h3>History checked</h3><p>Finance, write-offs, stolen markers and mileage are checked before a car goes on the site. Ask and you'll get the report.</p></li>
     <li><h3>MOT date on every car</h3><p>If there's less than six months left, it gets a fresh one before you collect.</p></li>
     <li><h3>No admin fees</h3><p>The price on the listing is the price on the receipt.</p></li>
@@ -61,21 +63,34 @@
   </ul>
 </div></section>
 
-<section id="buying" class="band"><div class="in">
+<section id="buying"><div class="in">
   <h2>From listing to driveway</h2>
   <ol>
     <li><h3>Read the listing</h3><p>Marks, MOT date and service history are all on the car's page.</p></li>
     <li><h3>Ask for more</h3><p>Send a message and get extra photos or a walkaround video back.</p></li>
     <li><h3>Come and drive it</h3><p>Viewings in Altrincham, seven days a week. Bring someone who knows cars.</p></li>
     <li><h3>Take it home</h3><p>Pay by bank transfer. Leave with the keys, V5C slip, MOT, history folder and a receipt.</p></li>
-  </ol>
-</div></section>
+  </ol></div>
+  <div class="street"><div class="parked" id="parked"></div><svg class="home" viewBox="110 0 424 300" aria-hidden="true"><path d="M398 4h40v60h-40z" fill="#5d6a94"/><path d="M394 0h48v10h-48z" fill="#0e1630"/><path d="M118 118L196 26H462L530 118Z" fill="#0e1630"/><path d="M118 118h412v10H118z" fill="#25305a"/><path d="M142 128H506V300H142Z" fill="#fff"/><path d="M142 128H506V140H142Z" fill="#c9d5fb"/>
+<g fill="#33436c" stroke="#dce4ff" stroke-width="6"><path d="M178 158h76v44h-76zM330 158h96v44h-96z"/><path d="M322 226h112v54H322z"/></g><path d="M216 158v44M378 158v44M360 226v54M397 226v54" stroke="#dce4ff" stroke-width="5"/><path d="M182 162h20l-18 34h-2zM334 162h26l-22 36h-4zM326 230h24l-20 46h-4z" fill="#fff" opacity=".16"/><path d="M314 280h128v9H314z" fill="#c9d5fb"/>
+<path d="M184 218h64v82h-64z" fill="#1f4fff"/><path d="M196 230h40v24h-40z" fill="#ffd98a"/><circle cx="238" cy="266" r="4" fill="#fff"/><path d="M172 206h88v12h-88z" fill="#0e1630"/><path d="M176 294h80v6h-80z" fill="#a9b7e6"/>
+<path d="M448 300c-4-26 8-44 28-44s44 10 44 44z" fill="#2d6a4a"/><path d="M446 300c0-16 8-28 22-28s24 12 24 28z" fill="#3b8560"/></svg></div>
+</section>
 
 <section id="sell" class="sellband band dark"><div class="in two">
   <div><h2>Your car's worth something to us</h2><p class="lead">Any make, any condition, up to about £5,000. Start with the reg and be honest about the faults, and we'll be straight about the price.</p>
     <ul class="ticks"><li>Sell it outright, or put it towards one of ours</li><li>Deductions explained, not hidden</li><li>Paid by bank transfer</li></ul></div>
-  <form class="regform" action="sell.html" method="get">
-    <div><label class="l" for="reg">Your registration</label><div class="plate"><span aria-hidden="true">UK</span><input type="text" id="reg" name="reg" maxlength="8" placeholder="AB12 CDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></div></div>
+  <form action="sell.html" method="get">
+    <div class="tail"><svg viewBox="0 0 560 430" aria-hidden="true"><defs><linearGradient id="rb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#eef1f8"/><stop offset="1" stop-color="#b9c2d8"/></linearGradient><linearGradient id="rg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1024"/><stop offset="1" stop-color="#33436c"/></linearGradient><linearGradient id="rl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4b52"/><stop offset="1" stop-color="#a80f20"/></linearGradient><radialGradient id="rs"><stop offset=".5" stop-color="#0b1020" stop-opacity=".5"/><stop offset="1" stop-color="#0b1020" stop-opacity="0"/></radialGradient></defs>
+<ellipse cx="280" cy="414" rx="290" ry="16" fill="url(#rs)"/><rect x="60" y="318" width="72" height="98" rx="16" fill="#0d1120"/><rect x="428" y="318" width="72" height="98" rx="16" fill="#0d1120"/><rect x="100" y="330" width="360" height="56" fill="#090d19"/>
+<path d="M36 176c-20-4-34 2-34 12s14 18 40 16zM524 176c20-4 34 2 34 12s-14 18-40 16z" fill="#1a2036"/>
+<path d="M148 42C156 22 190 12 280 12S404 22 412 42L452 148C494 158 514 190 518 232L522 330C522 360 508 372 486 374H74C52 372 38 360 38 330L42 232C46 190 66 158 108 148Z" fill="url(#rb)"/>
+<path d="M150 40C160 26 196 19 280 19S400 26 410 40C380 34 340 32 280 32S180 34 150 40Z" fill="#1a2036"/><rect x="252" y="24" width="56" height="5" rx="2.500" fill="#ff4b52"/>
+<path d="M164 58C174 48 204 44 280 44S386 48 396 58L428 142C431 151 426 156 416 156H144C134 156 129 151 132 142Z" fill="url(#rg)" stroke="#0a0f1f" stroke-width="4"/><path d="M196 45L150 156H214L250 44ZM268 44L236 156H254L286 44Z" fill="#cfdcff" opacity=".13"/><path d="M280 152L352 140" stroke="#0a0f1f" stroke-width="4" stroke-linecap="round"/>
+<path d="M112 168C180 176 380 176 448 168" fill="none" stroke="#fff" stroke-width="5"/><path d="M136 160L146 300C147 314 154 320 168 320H392C406 320 413 314 414 300L424 160" fill="none" stroke="#7d87a1" stroke-width="2"/>
+<path d="M45 222C52 190 80 178 128 178L140 236C142 246 136 250 126 251 96 254 66 254 44 250Z" fill="url(#rl)"/><path d="M515 222C508 190 480 178 432 178L420 236C418 246 424 250 434 251 464 254 494 254 516 250Z" fill="url(#rl)"/><path d="M48 226H134M426 226H512" stroke="#ffd9dc" stroke-opacity=".8" stroke-width="6"/>
+<rect x="130" y="232" width="300" height="88" rx="12" fill="#a9b3ca"/><rect x="204" y="222" width="152" height="12" rx="6" fill="#dfe4ee" stroke="#8b94a8" stroke-width="1.500"/>
+<path d="M40 330H520" stroke="#7d87a1" stroke-width="2"/><path d="M39 344H521C520 364 506 374 486 374H74C54 374 40 364 39 344Z" fill="#1a2036"/><rect x="66" y="349" width="66" height="10" rx="4" fill="#d3202e"/><rect x="428" y="349" width="66" height="10" rx="4" fill="#d3202e"/><ellipse cx="392" cy="374" rx="19" ry="8" fill="#8b94a8"/><ellipse cx="392" cy="374" rx="14" ry="5" fill="#0d1120"/></svg><label class="l" for="reg">What's your reg?</label><div class="plate"><span aria-hidden="true">UK</span><input type="text" id="reg" name="reg" maxlength="8" placeholder="AB12 CDE" autocomplete="off" autocapitalize="characters" spellcheck="false"></div></div>
     <button class="btn w" type="submit">Get an offer</button>
   </form>
 </div></section>

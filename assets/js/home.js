@@ -3,25 +3,35 @@ import { store, defaults } from "./lib/store.js";
 import { html, set, $, $$ } from "./lib/html.js";
 import { waLink } from "./lib/format.js";
 import { car, mud, spotOn } from "./lib/art.js";
+import { torch } from "./lib/torch.js";
 import { bays, chips, typesIn, countLine, range, paintRange, nothing, failed } from "./lib/bays.js";
 
 /* ---- Inspected, Prepped, Ready ---- */
-const at = n => { const p = spotOn("hatch", n); return `--x:${p.x}%;--y:${p.y}%;--w:${p.w}%`; };
-$("#rig").innerHTML = '<i class="beam"></i>' + car("hatch", "#f6f8fd") + mud() + ["hl", "fw", "rb"].map(p => `<i class="spot vf" style="${at(p)}"></i>`).join("") +
-  '<span class="tag a" style="right:0;bottom:62%"></span><span class="tag" style="right:3%;top:103%"></span><span class="tag" style="left:0;top:103%"></span><i class="whole vf"></i>';
+const HOLD = 3000, at = n => { const p = spotOn("hatch", n); return `--x:${p.x}%;--y:${p.y}%;--w:${p.w}%`; };
+$("#rig").innerHTML = '<i class="beam"></i>' + car("hatch", "#f1f3f8") + mud() + ["hl", "fw", "rb"].map(p => `<i class="spot vf" style="${at(p)}"></i>`).join("") +
+  '<span class="tag a" style="right:1%;bottom:66%"></span><span class="tag" style="right:3%;top:103%"></span><span class="tag" style="left:2%;top:103%"></span><i class="whole vf"></i>';
+$("#mirror").innerHTML = car("hatch", "#f1f3f8", { shadow: false });
 const TAGS = [["Cloudy headlight", "Worn front tyre", "Scuffed bumper"], ["Headlight polished", "New tyre fitted", "Scuff goes in the listing"]];
 const SAY = ["First we go looking for trouble: tyres, lights, bodywork, history. Everything we find gets written down.", "What needs fixing gets fixed. What's only cosmetic gets photographed and put in the listing.", "Cleaned, checked and priced. No admin fees, and part exchange is welcome."];
 const words = $$(".words button"), hero = $("#hero"), say = $("#say");
 let timers = [];
 const stage = i => { hero.dataset.s = i; words.forEach((b, j) => b.setAttribute("aria-pressed", j === i)); if (TAGS[i]) $$(".tag").forEach((t, j) => { t.textContent = TAGS[i][j]; }); say.textContent = SAY[i]; };
-words.forEach((b, i) => b.addEventListener("click", () => { timers.forEach(clearTimeout); say.setAttribute("aria-live", "polite"); stage(i); }));
+words.forEach((b, i) => b.addEventListener("click", () => { timers.forEach(clearTimeout); hero.classList.remove("auto"); say.setAttribute("aria-live", "polite"); stage(i); }));
 if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
   say.setAttribute("aria-live", "off"); // don't read out the opening sequence
-  stage(0); timers = [setTimeout(() => stage(1), 2600), setTimeout(() => stage(2), 5200)];
+  stage(-1); hero.dataset.s = 0; hero.style.setProperty("--t", HOLD + "ms");
+  requestAnimationFrame(() => requestAnimationFrame(() => { hero.classList.add("auto"); stage(0); }));
+  timers = [setTimeout(() => stage(1), HOLD), setTimeout(() => { hero.classList.remove("auto"); stage(2); }, HOLD * 2)];
 }
+/* The floor starts level with the wheels, whatever the screen. */
+const lay = () => { const f = $("#floor").getBoundingClientRect(), h = hero.getBoundingClientRect(); $("#ground").style.height = h.bottom - f.top - f.height * .06 + "px"; };
+lay(); new ResizeObserver(lay).observe(hero);
+
+torch($("#bench"), $("#finds"), $("#tally"), $("#lights"));
+$("#parked").innerHTML = car("mini", "#c01f2e");
 
 /* ---- stock ---- */
-const SHOW = 8;
+const SHOW = 9;
 (async () => {
   const box = $("#bays"), count = $("#count");
   let all;
