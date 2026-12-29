@@ -1,86 +1,48 @@
-/* Homepage: live search count and latest cars */
-(function () {
-  var form = document.getElementById("search"), budget = document.getElementById("budget"),
-      chips = document.getElementById("bodyChips"), bodyInput = document.getElementById("bodyInput"),
-      count = document.getElementById("searchCount"), btn = document.getElementById("searchBtn"), matches = 0;
+import { chrome } from "./lib/chrome.js";
+import { store, defaults } from "./lib/store.js";
+import { html, set, $, $$ } from "./lib/html.js";
+import { waLink } from "./lib/format.js";
+import { car, mud, spotOn } from "./lib/art.js";
+import { bays, chips, typesIn, countLine, range, paintRange, nothing, failed } from "./lib/bays.js";
 
-  function update() {
-    var max = Number(budget.value) || Infinity, body = bodyInput.value;
-    var n = U.available().filter(function (c) { return c.price <= max && (!body || c.body === body); }).length;
-    matches = n;
-    btn.textContent = n === 0 ? "Show all cars" : "Show " + n + (n === 1 ? " car" : " cars");
-    var sc = document.getElementById("stripCount"); if (sc) sc.textContent = U.available().length;
-    count.textContent = n === 0 ? "No matches. Explore all our stock instead." : n + " of " + U.available().length + " cars match your search";
-  }
-  chips.addEventListener("click", function (e) {
-    var chip = e.target.closest(".chip"); if (!chip) return;
-    chips.querySelectorAll(".chip").forEach(function (c) { c.setAttribute("aria-pressed", c === chip ? "true" : "false"); });
-    bodyInput.value = chip.getAttribute("data-v"); update();
-  });
-  budget.addEventListener("change", update);
-  form.addEventListener("submit", function () { bodyInput.disabled = !bodyInput.value || matches === 0; budget.disabled = !budget.value || matches === 0; });
-  window.addEventListener("pageshow", function () { bodyInput.disabled = false; budget.disabled = false; });
-  update();
+/* ---- Inspected, Prepped, Ready ---- */
+const at = n => { const p = spotOn("hatch", n); return `--x:${p.x}%;--y:${p.y}%;--w:${p.w}%`; };
+$("#rig").innerHTML = '<i class="beam"></i>' + car("hatch", "#f6f8fd") + mud() + ["hl", "fw", "rb"].map(p => `<i class="spot vf" style="${at(p)}"></i>`).join("") +
+  '<span class="tag a" style="right:0;bottom:62%"></span><span class="tag" style="right:3%;top:103%"></span><span class="tag" style="left:0;top:103%"></span><i class="whole vf"></i>';
+const TAGS = [["Cloudy headlight", "Worn front tyre", "Scuffed bumper"], ["Headlight polished", "New tyre fitted", "Scuff goes in the listing"]];
+const SAY = ["First we go looking for trouble: tyres, lights, bodywork, history. Everything we find gets written down.", "What needs fixing gets fixed. What's only cosmetic gets photographed and put in the listing.", "Cleaned, checked and priced. No admin fees, and part exchange is welcome."];
+const words = $$(".words button"), hero = $("#hero"), say = $("#say");
+let timers = [];
+const stage = i => { hero.dataset.s = i; words.forEach((b, j) => b.setAttribute("aria-pressed", j === i)); if (TAGS[i]) $$(".tag").forEach((t, j) => { t.textContent = TAGS[i][j]; }); say.textContent = SAY[i]; };
+words.forEach((b, i) => b.addEventListener("click", () => { timers.forEach(clearTimeout); say.setAttribute("aria-live", "polite"); stage(i); }));
+if (!matchMedia("(prefers-reduced-motion:reduce)").matches) {
+  say.setAttribute("aria-live", "off"); // don't read out the opening sequence
+  stage(0); timers = [setTimeout(() => stage(1), 2600), setTimeout(() => stage(2), 5200)];
+}
 
-  var latest = U.available().sort(function (a, b) { return b.added.localeCompare(a.added); }).slice(0, 3);
-  document.getElementById("latestGrid").innerHTML = latest.map(U.carCard).join("");
-
-
-  /* Buy-steps: sync scroll-snap dots on narrow viewports (CSS handles the carousel) */
-  (function initBuySteps() {
-    var track = document.querySelector(".steps");
-    var dots = document.querySelectorAll(".steps-dots .steps-dot");
-    if (!track || !dots.length) return;
-    var cards = Array.prototype.slice.call(track.querySelectorAll(".step"));
-    if (cards.length !== dots.length) return;
-
-    function scrollLeftFor(i) {
-      var trackBox = track.getBoundingClientRect();
-      var cardBox = cards[i].getBoundingClientRect();
-      return cardBox.left - trackBox.left + track.scrollLeft;
-    }
-    function activeIndex() {
-      var origin = track.getBoundingClientRect().left, best = 0, bestDist = Infinity;
-      for (var i = 0; i < cards.length; i++) {
-        var d = Math.abs(cards[i].getBoundingClientRect().left - origin);
-        if (d < bestDist) { bestDist = d; best = i; }
-      }
-      return best;
-    }
-    function setCurrent(i) {
-      dots.forEach(function (dot, n) {
-        if (n === i) dot.setAttribute("aria-current", "true");
-        else dot.removeAttribute("aria-current");
-      });
-    }
-    function goTo(i) {
-      if (!window.matchMedia("(max-width: 560px)").matches) return;
-      track.scrollTo({ left: scrollLeftFor(i), behavior: "smooth" });
-      setCurrent(i);
-    }
-    var ticking = false;
-    track.addEventListener("scroll", function () {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(function () { setCurrent(activeIndex()); ticking = false; });
-    }, { passive: true });
-    dots.forEach(function (dot, i) {
-      dot.addEventListener("click", function () { goTo(i); });
-    });
-    cards.forEach(function (card, i) {
-      card.addEventListener("focus", function () { goTo(i); });
-    });
-  })();
-
-  // Structured data for the business, built from SITE so it never drifts from the page
-  var S = window.SITE, ld = document.createElement("script"); ld.type = "application/ld+json";
-  ld.textContent = JSON.stringify({
-    "@context": "https://schema.org", "@type": "AutoDealer",
-    name: S.name, url: S.url || location.origin, telephone: S.phone, email: S.email,
-    address: { "@type": "PostalAddress", addressLocality: S.town, addressCountry: "GB" },
-    areaServed: S.area, description: "Used cars from " + U.gbp(S.minPrice) + " to " + U.gbp(S.maxPrice) + ". History checked, faults listed, MOT date up front.",
-    openingHours: "Mo-Su 09:00-20:00", priceRange: U.gbp(S.minPrice) + " - " + U.gbp(S.maxPrice),
-    sameAs: S.instagram ? ["https://instagram.com/" + S.instagram] : []
-  });
-  document.head.appendChild(ld);
+/* ---- stock ---- */
+const SHOW = 8;
+(async () => {
+  const box = $("#bays"), count = $("#count");
+  let all;
+  try { all = (await store.cars()).filter(c => c.status !== "sold"); }
+  catch { set(box, failed(defaults, waLink)); return; }
+  finally { box.classList.remove("wait"); }
+  if (!all.length) { set(box, nothing(defaults, waLink)); return; }
+  const budget = $("#budget"), form = $("#filter"), useful = all.length > 4;
+  if (useful) { range(budget, all); const t = typesIn(all); if (t.length > 1) set($("#types"), chips(t)); form.hidden = false; $("#find").classList.remove("solo"); }
+  const draw = () => {
+    const max = useful ? +budget.value : 0, type = $("#types input:checked")?.value || "";
+    const list = all.filter(c => (!max || c.price <= max) && (!type || c.body === type));
+    if (useful) paintRange(budget);
+    count.textContent = countLine(list.length, type, max);
+    set(box, list.length ? bays(list.slice(0, SHOW)) : html`<div class="empty"><p>Nothing in that budget today. Try a higher figure, or message us with what you're after.</p></div>`);
+    $("#more").hidden = list.length <= SHOW;
+  };
+  form.addEventListener("input", draw); draw();
 })();
+
+chrome().then(d => {
+  const r = (d.reviews || []).filter(x => x.text);
+  if (r.length) { set($("#quotes"), html`${r.map(x => html`<blockquote><p>${x.text}</p><footer>${[x.name, x.car].filter(Boolean).join(", ")}</footer></blockquote>`)}`); $("#reviews").hidden = false; }
+});

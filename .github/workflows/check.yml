@@ -19,4 +19,4 @@ jobs:
         run: |
           python3 -m http.server 8080 &
           sleep 1
-          npx --yes linkinator@6 http://localhost:8080/ --recurse --skip "^(https?://(fonts|www\.gov\.uk|wa\.me|instagram\.com)|mailto:|tel:)" --verbosity error
+          npx --yes linkinator@6 http://localhost:8080/ --recurse --skip "^(https?://(wa\.me|instagram\.com|facebook\.com|ico\.org\.uk|carvantage\.uk)|mailto:|tel:)" --verbosity error

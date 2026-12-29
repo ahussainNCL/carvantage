@@ -1,169 +1,96 @@
-/* Car page */
-(function () {
-  var root = document.getElementById("car"), c = U.byId(U.param("id"));
-  if (!c) {
-    document.getElementById("crumb").textContent = "Not found";
-    root.innerHTML = '<div class="empty" style="grid-column:1/-1"><h3>We can\'t find that car</h3><p>It may have sold. Have a look at what\'s in stock now.</p><a class="btn dark" href="cars.html">Cars for sale</a></div>';
-    return;
-  }
-  var title = U.title(c), mot = U.motLabel(c.mot), S = window.SITE;
-  document.title = title + " " + c.trim + " · " + U.gbp(c.price) + " · Carvantage";
-  document.getElementById("crumb").textContent = title;
+import { chrome } from "./lib/chrome.js";
+import { store, defaults, photoUrl, mode } from "./lib/store.js";
+import { html, raw, set, $, $$ } from "./lib/html.js";
+import { gbp, num, title, drive, monthYear } from "./lib/format.js";
+import { drawing } from "./lib/art.js";
+import { check, send, nameRule, contactRule } from "./lib/enquiry.js";
 
-  function placeholder() {
-    return U.carPlaceholder(c);
-  }
-  var photos = c.photos || [];
-  var gallery = '<div class="gallery"><div class="main" id="mainShot">' +
-    (photos[0] ? '<button type="button" class="zoom" id="zoomBtn" aria-label="Open photos full size"><img src="' + U.esc(photos[0]) + '" alt="' + U.esc(title) + ', photo 1" width="1600" height="1200" fetchpriority="high"></button>' : placeholder()) +
-    '<span class="mark">' + ICONS.logo + "</span></div>" +
-    (photos.length > 1 ? '<ul class="thumbs">' + photos.map(function (p, i) { return '<li><button type="button" data-i="' + i + '" aria-current="' + (i === 0) + '" aria-label="Photo ' + (i + 1) + ' of ' + photos.length + '"><img src="' + U.esc(p) + '" alt="" width="400" height="300" loading="lazy" decoding="async"></button></li>'; }).join("") + "</ul>" : "") + "</div>";
+const box = $("#car"), slug = new URLSearchParams(location.search).get("id") || location.hash.slice(1);
+const details = chrome();
+const message = (h, p) => { box.classList.remove("wait"); set(box, html`<div class="in page"><div class="lost"><h1>${h}</h1><p class="lead" style="margin:0">${p}</p><a class="btn" href="cars.html">See the cars</a></div></div>`); };
 
-  var statusWord = { available: "Available", reserved: "Reserved", sold: "Sold" }[c.status];
-  var banner = c.status === "reserved" ? '<div class="banner reserved"><span class="status-pill reserved">Reserved</span><p class="small">Someone has paid a deposit on this car. Message us and we\'ll let you know if it comes back up.</p></div>' :
-               c.status === "sold" ? '<div class="banner sold"><span class="status-pill sold">Sold</span><p class="small">This one\'s gone. We get similar cars in most weeks.</p></div>' : "";
-  var waText = "Hi " + S.owner + ", I'm interested in the " + title + " " + c.trim + " (" + U.gbp(c.price) + ") on your website. " + (c.status === 'reserved' ? 'Please let me know if it becomes available again.' : 'Is it still available?');
-  var buybox = '<aside class="buybox">' +
-    (banner || '<span class="status-pill available">' + statusWord + "</span>") +
-    '<div><h1 style="font-size:var(--t4)">' + U.esc(title) + '</h1><p class="muted">' + U.esc(c.trim) + "</p></div>" +
-    '<p class="price num">' + U.gbp(c.price) + "<small>No admin fees. Part exchange welcome.</small></p>" +
-    (c.status === "sold" ? '<a class="btn dark" href="cars.html">See cars for sale</a>' :
-      (c.status === 'available' ? '<button class="btn primary lg" type="button" id="viewBtn">Arrange a viewing</button>' : '') +
-      '<a class="btn wa" href="' + U.waLink(waText) + '" target="_blank" rel="noopener">' + ICONS.wa + "Ask about this car</a>" +
-      (c.status === 'available' ? '<a class="btn outline" href="sell.html?px=' + U.esc(c.id) + '">Part exchange your car</a>' : '')) +
-    '<p class="px small muted">Viewings in <span data-cfg="town"></span>, seven days a week. Call or WhatsApp <a data-cfg="phone-link" href="#"></a>.</p>' +
-    (c.status !== "sold" ? '<ul class="trust small">' +
-      '<li><a class="link" href="' + U.waLink("Hi " + S.owner + ", could you send me the history check (HPI) report for the " + title + " " + c.trim + "?") + '" target="_blank" rel="noopener">Ask for the history check report</a></li>' +
-      '<li><a class="link" href="https://www.gov.uk/check-mot-history" target="_blank" rel="noopener">Check its MOT history on GOV.UK</a> <span class="muted">(we\'ll give you the reg)</span></li></ul>' : "") +
-    "</aside>";
+const stage = c => c.photos.length ? html`<div class="photos"><div class="rail" id="rail" tabindex="0" role="region" aria-label="Photos">${c.photos.map((p, i) => html`<div class="slide"><button class="ph" type="button" style="--r:${(p.w / p.h || 1.333).toFixed(4)}" aria-label="Photo ${i + 1} of ${c.photos.length}, open full size"><img src="${photoUrl(p)}" alt="${i ? "" : `${title(c)} in ${c.colour || "photo"}`}"${i > 1 ? raw(' loading="lazy"') : ""}>${c.marks.map((m, j) => m.photo === p.path && m.x !== null ? html`<i class="spot vf" data-m="${j}" style="--x:${m.x}%;--y:${m.y}%"></i>` : "")}</button></div>`)}</div>
+${c.photos.length > 1 ? html`<div class="arrows"><button type="button" aria-label="Previous photo"><i></i></button><button type="button" aria-label="Next photo"><i></i></button></div>` : ""}</div>
+${c.photos.length > 1 ? html`<div class="thumbs">${c.photos.map((p, i) => html`<button type="button" aria-label="Photo ${i + 1}" aria-current="${!i}"><img src="${photoUrl(p, true)}" alt="" loading="lazy"></button>`)}</div>` : raw('<div style="height:16px;background:#fff"></div>')}`
+  : html`<div class="in"><div class="rig">${raw(drawing(c))}<i class="spot vf" id="one" hidden></i></div></div><div class="floor"></div>`;
 
-  var facts = [["Mileage", c.miles.toLocaleString("en-GB")], ["Year", c.year], ["Fuel", c.fuel], ["Gearbox", c.gearbox], ["MOT", mot.date, mot.short], ["Owners", c.owners], ["Keys", c.keys], ["Tax", c.tax]];
-  var keyfacts = '<dl class="keyfacts">' + facts.map(function (f) { return "<div><dt>" + f[0] + '</dt><dd class="num' + (f[2] ? " short" : "") + '">' + U.esc(f[1]) + "</dd></div>"; }).join("") + "</dl>";
+const placed = (c, m) => m.x !== null && m.x !== undefined && (c.photos.length ? c.photos.some(p => p.path === m.photo) : !m.photo);
 
-  // "Shown in photo N" becomes a button when that photo exists, otherwise plain text
-  var notes = c.notes && c.notes.length ? '<ul class="notes">' + c.notes.map(function (n) {
-    var ref = n.photo ? (photos[n.photo - 1] ? '<button type="button" class="note-photo" data-i="' + (n.photo - 1) + '">Shown in photo ' + n.photo + "</button>" : "") : "";
-    return "<li><div>" + U.esc(n.text) + ref + "</div></li>";
-  }).join("") + "</ul>" : '<p class="muted">Nothing to report on this one. If we find anything before you collect, we\'ll tell you.</p>';
-  var history = c.history && c.history.length ? '<ul class="timeline">' + c.history.map(function (h) { return "<li><time>" + U.monthYear(h.date) + "</time><span>" + U.esc(h.text) + "</span></li>"; }).join("") + "</ul>" : '<p class="muted">Ask us for the full history folder.</p>';
-  var features = c.features && c.features.length ? '<ul class="feature-list">' + c.features.map(function (f) { return "<li>" + U.esc(f) + "</li>"; }).join("") + "</ul>" : "";
-  var spec = '<dl class="spec-table">' + [["Engine", c.engine], ["Body", c.body + ", " + c.doors + " doors"], ["Colour", c.colour], ["Registration", "Shown at viewing"], ["Previous owners", c.owners], ["Keys", c.keys], ["Road tax", c.tax], ["MOT runs out", mot.date]].map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + U.esc(r[1]) + "</dd></div>"; }).join("") + "</dl>";
+const show = c => {
+  const name = `${c.year} ${title(c)}`, price = c.status === "sold" ? "Sold" : gbp(c.price), any = c.marks.some(m => placed(c, m));
+  document.title = `${name}, ${price} | Carvantage`;
+  const facts = [["Mileage", num(c.miles)], ["MOT until", c.mot && monthYear(c.mot)], ["Fuel", c.fuel], ["Gearbox", c.gearbox], ["Engine", c.engine], ["Type", c.body], ["Colour", c.colour], ["Doors", c.doors], ["Previous owners", c.owners], ["Keys", c.keys], ["Admin fees", "£0"]].filter(f => f[1] !== null && f[1] !== undefined && f[1] !== "");
+  const ask = `Hi, I'm interested in the ${name} at ${gbp(c.price)}.`;
+  box.classList.remove("wait");
+  set(box, html`<div class="shot"><div class="in"><a class="back" href="cars.html">Back to all cars</a></div>${stage(c)}</div>
+<div class="in info"><div>
+<h1>${title(c)}</h1><p class="tr">${[c.year, c.variant].filter(Boolean).join(", ")}<br>${[num(c.miles) + " miles", drive(c).toLowerCase(), c.mot && `MOT until ${monthYear(c.mot)}`].filter(Boolean).join(", ")}</p><p class="cash">${price}</p>
+<p class="sum">${c.status === "reserved" ? "Reserved for someone at the moment. " : c.status === "sold" ? "This one has gone to its new owner. " : ""}${c.summary}</p>
+<h2>${c.marks.length ? "Marks on this car" : "No marks to report"}</h2>${c.marks.length ? any ? html`<p class="hint">Tap one to see where it is.</p>` : "" : html`<p>We looked for scuffs, dents and faults and didn't find any worth listing. Come and check for yourself.</p>`}
+<ul class="marks">${c.marks.map((m, i) => html`<li>${placed(c, m) ? html`<button type="button" aria-pressed="false" data-m="${i}">${m.text}</button>` : html`<p>${m.text}</p>`}</li>`)}</ul>
+${c.history.length ? html`<h2>Service and MOT history</h2><ul class="hist">${c.history.map(h => html`<li><span>${h.date}</span><div>${h.text}</div></li>`)}</ul>` : ""}
+${c.features.length ? html`<h2>What it comes with</h2><ul class="feats">${c.features.map(f => html`<li>${f}</li>`)}</ul>` : ""}
+</div><div class="side"><dl class="facts">${facts.map(f => html`<div><dt>${f[0]}</dt><dd>${f[1]}</dd></div>`)}</dl>
+<div class="card" id="ask">${c.status === "sold" ? html`<h2>Want one like it?</h2><p>Tell us what you're after and we'll look out for it.</p><a class="btn" style="margin-top:16px" data-wa="Hi, I missed the ${name}. Let me know if you get another like it." href="#">Tell us on WhatsApp</a>`
+  : html`<h2>Ask about this car</h2>${mode === "off" ? "" : html`<form id="form" novalidate class="fields">
+<div><label class="l" for="name">Your name</label><input type="text" class="f" id="name" maxlength="80" autocomplete="name"><p class="bad" id="name-e" hidden></p></div>
+<div><label class="l" for="contact">Phone or email</label><input type="text" class="f" id="contact" maxlength="120" autocomplete="tel"><p class="bad" id="contact-e" hidden></p></div>
+<div><label class="l" for="when">When could you come?</label><input type="text" class="f" id="when" maxlength="120" placeholder="Saturday morning" autocomplete="off"></div>
+<div><label class="l" for="msg">Your message</label><textarea class="f" id="msg" maxlength="2000">${c.status === "reserved" ? "If it comes free, could you let me know?" : "Is it still available?"}</textarea></div>
+<div class="pot" aria-hidden="true"><label for="extra-line">Leave this empty</label><input type="text" id="extra-line" tabindex="-1" autocomplete="off"></div>
+<p class="bad" id="err" role="alert" hidden></p><button class="btn" type="submit">Send message</button></form>`}
+<div class="acts" style="margin-top:12px"><a class="btn o" data-wa="${ask} Is it still available?" href="#">WhatsApp</a><a class="btn o" data-tel-btn href="#">Call</a></div>
+<p class="hint" style="margin-top:14px">Got a car to swap? <a class="under-link" href="sell.html?px=${c.slug}">Part exchange it</a>. <a href="privacy.html">How we look after your details</a>.</p>`}</div></div></div>
+${c.status === "sold" ? "" : html`<div class="buybar"><b>${price}</b><a class="btn" href="#ask">Ask about it</a></div>`}`);
 
-  var motNote = mot.expired ? "The MOT has run out, so we\'ll put a fresh 12 months on before you collect." : "The MOT has under six months left, so we\'ll put a fresh 12 months on before you collect.";
-  var details = '<div class="car-details">' +
-    '<div class="car-section" style="border-top:0;padding-top:var(--s6)"><p class="lede">' + U.esc(c.summary) + "</p>" + keyfacts + "</div>" +
-    (c.status !== "sold" ? '<div class="car-section"><div><p class="eyebrow">Condition</p><h2 style="margin-top:var(--s2)">What isn\'t perfect</h2><p class="sub">Every used car has marks. Here\'s what we found on this one — written down so nothing is a surprise when you arrive.</p></div>' + notes + "</div>" +
-    '<div class="car-section"><h2>Service and MOT history</h2>' + history + (mot.short ? '<div class="msg info">' + motNote + "</div>" : "") + "</div>" +
-    (features ? '<div class="car-section"><h2>What it comes with</h2>' + features + "</div>" : "") +
-    '<div class="car-section"><h2>Spec</h2>' + spec + "</div>" +
-    '<div class="car-section"><h2>Your rights</h2><p class="sub">You\'re buying from a trader. Under the Consumer Rights Act 2015 the car must be of satisfactory quality for its age and price, as described, and fit for purpose. If a fault was there when you bought it, you can reject the car within 30 days for a full refund.</p></div>' : "") +
-    "</div>";
-  // Three grid children so phones can reorder them: gallery, buy box, then the long details
-  root.innerHTML = gallery + buybox + details;
-
-  // Phone-only action bar so the price and the two main buttons are always one tap away
-  if (c.status === "available") {
-    var bar = document.createElement("div");
-    bar.className = "action-bar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Quick actions");
-    bar.innerHTML = '<div class="wrap"><p class="price num">' + U.gbp(c.price) + '<small>' + U.esc(title) + '</small></p>' +
-      '<a class="btn wa" href="' + U.waLink(waText) + '" target="_blank" rel="noopener" aria-label="Ask about this car on WhatsApp">' + ICONS.wa + '</a>' +
-      '<button class="btn primary" type="button" id="viewBtnBar">Arrange a viewing</button></div>';
-    document.body.appendChild(bar);
-    // Only show the bar once the buy box has scrolled out of view, so the buttons aren't on screen twice
-    var box = root.querySelector(".buybox");
-    if ("IntersectionObserver" in window && box) {
-      bar.classList.add("is-hidden");
-      bar.inert = true;
-      new IntersectionObserver(function (entries) { bar.classList.toggle("is-hidden", entries[0].isIntersecting); bar.inert = entries[0].isIntersecting; }, { threshold: 0.2 }).observe(box);
-    }
+  /* photos */
+  const rail = $("#rail"), thumbs = $$(".thumbs button");
+  let now = 0;
+  const go = i => { now = Math.max(0, Math.min(c.photos.length - 1, i)); rail.scrollTo({ left: now * rail.clientWidth, behavior: "smooth" }); };
+  if (rail) {
+    thumbs.forEach((b, i) => b.addEventListener("click", () => go(i)));
+    $$(".arrows button").forEach((b, i) => b.addEventListener("click", () => go(now + (i ? 1 : -1))));
+    rail.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); go(now + (e.key === "ArrowRight" ? 1 : -1)); } });
+    rail.addEventListener("scroll", () => { const i = Math.round(rail.scrollLeft / rail.clientWidth); if (i !== now || !thumbs[i]?.matches("[aria-current=true]")) { now = i; thumbs.forEach((t, j) => t.setAttribute("aria-current", j === i)); const t = thumbs[i], p = t?.parentElement; if (t) p.scrollTo({ left: t.offsetLeft - p.clientWidth / 2 + 46, behavior: "smooth" }); } }, { passive: true });
+    $$(".ph").forEach((b, i) => b.addEventListener("click", () => {
+      const d = document.createElement("dialog"); d.className = "zoom dark"; d.setAttribute("aria-label", "Photo, full size");
+      set(d, html`<div><img src="${photoUrl(c.photos[i])}" alt=""></div><button class="btn w" type="button">Close</button>`);
+      document.body.append(d); d.showModal(); $("button", d).addEventListener("click", () => d.close()); d.addEventListener("close", () => { d.remove(); b.focus({ preventScroll: true }); });
+      const s = $("div", d); s.scrollLeft = (s.scrollWidth - s.clientWidth) / 2;
+    }));
   }
 
-  // Fill settings inside the freshly rendered HTML
-  root.querySelectorAll("[data-cfg]").forEach(function (el) {
-    var k = el.getAttribute("data-cfg");
-    if (k === "phone-link") { el.href = "tel:" + S.phone.replace(/\s/g, ""); el.textContent = S.phone; } else el.textContent = S[k];
-    if (S.draft) el.classList.add("todo");
+  /* marks: the brackets move to the one that was tapped */
+  const one = $("#one"), marks = $$(".marks button");
+  const point = (b, quiet) => {
+    const i = +b.dataset.m, m = c.marks[i];
+    marks.forEach(x => x.setAttribute("aria-pressed", x === b));
+    if (one) { one.hidden = false; one.style.cssText = `--x:${m.x}%;--y:${m.y}%`; }
+    else { $$(".ph .spot").forEach(s => s.classList.toggle("on", +s.dataset.m === i)); go(c.photos.findIndex(p => p.path === m.photo)); }
+    if (!quiet && $(".shot").getBoundingClientRect().bottom < 200) $(".shot").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  marks.forEach(b => b.addEventListener("click", () => point(b)));
+  if (one && marks[0]) point(marks[0], true);
+
+  /* message */
+  $("#form")?.addEventListener("submit", async e => {
+    e.preventDefault(); if (!check([nameRule, contactRule])) return;
+    const v = i => $("#" + i).value.trim(), d = await details, when = v("when");
+    send({ button: $("#form button"), error: $("#err"), done: $("#ask"), whatsapp: d.whatsapp, text: `${ask} ${v("msg")}${when ? ` I could come ${when.charAt(0).toLowerCase() + when.slice(1)}.` : ""}\n${v("name")}`,
+      body: { kind: "car", car_id: c.id, name: v("name"), contact: v("contact"), message: v("msg"), details: when ? { when } : {} } });
   });
 
-  // Gallery: thumbs swap the main shot, main shot and note links open the lightbox
-  var current = 0;
-  function showPhoto(i) {
-    current = i;
-    var main = document.getElementById("mainShot").querySelector("img");
-    if (main) { main.src = photos[i]; main.alt = title + ", photo " + (i + 1); }
-    root.querySelectorAll(".thumbs button").forEach(function (x) { x.setAttribute("aria-current", Number(x.getAttribute("data-i")) === i); });
-  }
-  function lightbox(i, opener) {
-    U.openLightbox(photos, i, { alt: title, returnTo: opener, onChange: showPhoto });
-  }
-  root.querySelectorAll(".thumbs button").forEach(function (b) {
-    b.addEventListener("click", function () { showPhoto(Number(b.getAttribute("data-i"))); });
-  });
-  var zoom = document.getElementById("zoomBtn");
-  if (zoom) zoom.addEventListener("click", function () { lightbox(current, zoom); });
-  root.querySelectorAll(".note-photo").forEach(function (b) {
-    b.addEventListener("click", function () { lightbox(Number(b.getAttribute("data-i")), b); });
-  });
+  /* for search engines */
+  const ld = document.createElement("script"); ld.type = "application/ld+json";
+  ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Car", name, brand: c.make, model: c.model, vehicleModelDate: String(c.year), color: c.colour || undefined, fuelType: c.fuel || undefined, vehicleTransmission: c.gearbox || undefined, bodyType: c.body || undefined, mileageFromOdometer: { "@type": "QuantitativeValue", value: c.miles, unitCode: "SMI" }, image: c.photos.slice(0, 6).map(p => photoUrl(p)).filter(u => u.startsWith("http")), offers: { "@type": "Offer", price: c.price, priceCurrency: "GBP", itemCondition: "https://schema.org/UsedCondition", availability: "https://schema.org/" + ({ available: "InStock", reserved: "LimitedAvailability", sold: "SoldOut" })[c.status], url: "https://carvantage.uk/car.html?id=" + c.slug } });
+  document.head.append(ld);
+  const link = document.createElement("link"); link.rel = "canonical"; link.href = "https://carvantage.uk/car.html?id=" + c.slug; $("link[rel=canonical]")?.remove(); document.head.append(link);
+};
 
-  // Search engines: a description for this car and structured data (Google reads JSON-LD added by scripts)
-  var desc = document.querySelector('meta[name="description"]');
-  if (desc) desc.setAttribute("content", title + " " + c.trim + ", " + U.gbp(c.price) + ". " + c.miles.toLocaleString("en-GB") + " miles, " + c.fuel.toLowerCase() + ", " + c.gearbox.toLowerCase() + ", " + mot.text + ". " + c.summary);
-  var og = { "og:title": document.title, "og:description": desc ? desc.getAttribute("content") : "", "og:url": (S.url || "") + "/car.html?id=" + c.id };
-  if (photos[0]) og["og:image"] = (S.url || "") + "/" + photos[0];
-  Object.keys(og).forEach(function (k) { var m = document.querySelector('meta[property="' + k + '"]'); if (m) m.setAttribute("content", og[k]); });
-  if (S.url) { var canon = document.createElement("link"); canon.rel = "canonical"; canon.href = og["og:url"]; document.head.appendChild(canon); }
-  var ld = document.createElement("script"); ld.type = "application/ld+json";
-  ld.textContent = JSON.stringify({
-    "@context": "https://schema.org", "@type": "Car",
-    name: title + " " + c.trim, brand: { "@type": "Brand", name: c.make }, model: c.model, vehicleModelDate: String(c.year),
-    bodyType: c.body, fuelType: c.fuel, vehicleTransmission: c.gearbox, color: c.colour, numberOfDoors: c.doors,
-    numberOfPreviousOwners: c.owners, mileageFromOdometer: { "@type": "QuantitativeValue", value: c.miles, unitCode: "SMI" },
-    image: photos.map(function (p) { return (S.url || "") + "/" + p; }), description: c.summary,
-    offers: { "@type": "Offer", price: c.price, priceCurrency: "GBP", itemCondition: "https://schema.org/UsedCondition",
-      availability: c.status === "available" ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
-      url: (S.url || "") + "/car.html?id=" + c.id, seller: { "@type": "AutoDealer", name: S.name, telephone: S.phone, address: { "@type": "PostalAddress", addressLocality: S.town, addressCountry: "GB" } } }
-  });
-  document.head.appendChild(ld);
-
-  // Viewing sheet
-  function openViewing(opener) {
-    var days = [], d = new Date();
-    for (var i = 0; i < 7; i++) {
-      var day = new Date(d); day.setDate(d.getDate() + i);
-      days.push(i === 0 ? "Today" : i === 1 ? "Tomorrow" : day.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" }));
-    }
-    U.openSheet({
-      title: "Arrange a viewing", returnTo: opener,
-      body: '<p class="muted">' + U.esc(title) + " · " + U.gbp(c.price) + '</p><div class="form">' +
-        '<div class="field"><label for="vDay">Which day?</label><select class="select" id="vDay">' + days.map(function (x) { return "<option>" + x + "</option>"; }).join("") + "</select></div>" +
-        '<div class="field"><label for="vTime">What time?</label><select class="select" id="vTime"><option>Morning</option><option>Afternoon</option><option>Evening</option></select></div>' +
-        '<div class="field full"><label for="vName">Your name</label><input class="input" id="vName" placeholder="First name"></div>' +
-        '<div class="field full"><label for="vNote">Anything else?</label><input class="input" id="vNote" placeholder="e.g. I\'d like a test drive, or I have a part exchange"></div>' +
-        '<div class="field full"><label>Your message</label><div class="preview" id="vPreview"></div></div></div>' +
-        '<a class="btn wa lg" id="vSend" href="#" target="_blank" rel="noopener">' + ICONS.wa + "Send on WhatsApp</a>",
-      onReady: function (el) {
-        function build() {
-          var name = el.querySelector("#vName").value.trim(), note = el.querySelector("#vNote").value.trim();
-          var msg = "Hi " + S.owner + (name ? ", it's " + name : "") + ". I'd like to view the " + title + " " + c.trim + " (" + U.gbp(c.price) + ") " + el.querySelector("#vDay").value.toLowerCase() + " in the " + el.querySelector("#vTime").value.toLowerCase() + ". Is that ok?" + (note ? " " + note : "");
-          el.querySelector("#vPreview").textContent = msg; el.querySelector("#vSend").href = U.waLink(msg);
-        }
-        el.querySelectorAll("select, input").forEach(function (i) { i.addEventListener("input", build); });
-        build();
-      }
-    });
-  }
-  ["viewBtn", "viewBtnBar"].forEach(function (id) {
-    var b = document.getElementById(id);
-    if (b) b.addEventListener("click", function () { openViewing(b); });
-  });
-
-  // Similar cars
-  // Same body type first, then nearest in price
-  var similar = U.available().filter(function (x) { return x.id !== c.id && Math.abs(x.price - c.price) <= 1000; })
-    .sort(function (a, b) { return ((b.body === c.body) - (a.body === c.body)) || (Math.abs(a.price - c.price) - Math.abs(b.price - c.price)); }).slice(0, 3);
-  if (similar.length) {
-    var sec = document.createElement("section"); sec.className = "section on-surface";
-    sec.innerHTML = '<div class="wrap"><div class="sec-head"><div><p class="eyebrow">Similar price</p><h2>Other cars to consider</h2></div><a class="link arrow" href="cars.html">All cars</a></div><div class="car-grid">' + similar.map(U.carCard).join("") + "</div></div>";
-    document.querySelector("main").appendChild(sec);
-  }
+(async () => {
+  try {
+    const c = slug && await store.car(slug);
+    if (!c) return message("That car isn't here any more", "It has probably sold. Everything we have now is on the cars page.");
+    show(c); (await import("./lib/chrome.js")).fill(await details);
+  } catch { message("This car couldn't be loaded", "Refresh the page to try again, or message us on WhatsApp on " + defaults.phone + "."); }
 })();
