@@ -1,5 +1,5 @@
 import { chrome } from "./lib/chrome.js";
-import { store, defaults } from "./lib/store.js";
+import { store, getDetails } from "./lib/store.js";
 import { html, set, $, $$ } from "./lib/html.js";
 import { gbp, waLink } from "./lib/format.js";
 import { bays, chips, typesIn, countLine, range, paintRange, nothing, failed } from "./lib/bays.js";
@@ -12,11 +12,11 @@ const options = (any, list) => html`<option value="">${any}</option>${list.map(v
   const box = $("#bays"), form = $("#filters"), budget = $("#budget");
   let cars;
   try { cars = await store.cars(); }
-  catch { set(box, failed(defaults, waLink)); return; }
+  catch { set(box, failed(await getDetails(), waLink)); return; }
   finally { box.classList.remove("wait"); }
   const all = cars.filter(c => c.status !== "sold"), sold = cars.filter(c => c.status === "sold").slice(0, 8);
   if (sold.length) { set($("#sold"), bays(sold)); $("#soldWrap").hidden = false; }
-  if (!all.length) { set(box, nothing(defaults, waLink)); return; }
+  if (!all.length) { set(box, nothing(await getDetails(), waLink)); return; }
 
   const uniq = k => [...new Set(all.map(c => c[k]).filter(Boolean))].sort();
   range(budget, all); set($("#types"), chips(typesIn(all))); set($("#gearbox"), options("Any gearbox", uniq("gearbox"))); set($("#fuel"), options("Any fuel", uniq("fuel")));
@@ -38,8 +38,9 @@ const options = (any, list) => html`<option value="">${any}</option>${list.map(v
     $("#clear")?.addEventListener("click", () => { budget.value = budget.max; $("#gearbox").value = $("#fuel").value = ""; $("#types input").checked = true; draw(true); });
     if (save) {
       const q = new URLSearchParams(Object.entries({ budget: max || "", type, gearbox: g, fuel: f, sort: s === "new" ? "" : s }).filter(e => e[1]));
-      try { history.replaceState(null, "", location.pathname + (q.size ? "?" + q : "")); } catch { /* not allowed in some previews */ }
+      try { history.replaceState(null, "", location.pathname + (`${q}` ? "?" + q : "")); } catch { /* not allowed in some previews */ }
     }
   };
-  read(); draw(); form.addEventListener("input", () => draw(true));
+  // With only a car or two the filters are hidden, so an old filtered link mustn't hide cars.
+  if (!form.hidden) read(); draw(); form.addEventListener("input", () => draw(true));
 })();

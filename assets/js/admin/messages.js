@@ -33,14 +33,14 @@ ${shown.length ? html`<ul class="msgs">${shown.map(one)}</ul>` : html`<div class
     $$(".tabs button", view).forEach(b => b.addEventListener("click", () => { tab = b.dataset.t; draw(); }));
     $$(".msg details", view).forEach(d => {
       const e = list.find(x => x.id === d.dataset.id);
-      const change = guard(async patch => { await data.updateEnquiry(e.id, patch); Object.assign(e, patch); onCount(unread(list)); });
+      const change = async patch => { await data.updateEnquiry(e.id, patch); Object.assign(e, patch); onCount(unread(list)); };
       d.addEventListener("toggle", guard(async () => {
         const p = $(".pics", d); if (!d.open || !e.photos.length || p.childElementCount) return;
         const urls = await data.enquiryPhotos(e); set(p, html`${urls.map((u, i) => html`<a href="${u}" target="_blank" rel="noopener"><img src="${u}" alt="Photo ${i + 1} from ${e.name}"></a>`)}`); p.hidden = false;
       }));
-      $$("[data-reply]", d).forEach(a => a.addEventListener("click", () => { if (e.status === "new") { change({ status: "replied" }); $("select", d).value = "replied"; d.closest("li").className = "msg replied"; } }));
-      $("select", d).addEventListener("change", async ev => { await change({ status: ev.target.value }); toast("Status saved."); draw(); });
-      $("input", d).addEventListener("change", async ev => { await change({ note: ev.target.value.trim() }); toast("Note saved."); });
+      $$("[data-reply]", d).forEach(a => a.addEventListener("click", guard(async () => { if (e.status === "new") { await change({ status: "replied" }); $("select", d).value = "replied"; d.closest("li").className = "msg replied"; } })));
+      $("select", d).addEventListener("change", guard(async ev => { const s = ev.target; try { await change({ status: s.value }); } catch (x) { s.value = e.status; throw x; } toast("Status saved."); draw(); }));
+      $("input", d).addEventListener("change", guard(async ev => { await change({ note: ev.target.value.trim() }); toast("Note saved."); }));
       $(".link.red", d).addEventListener("click", guard(async () => {
         if (!await ask({ title: `Delete the message from ${e.name}?`, body: html`<p>It goes for good, along with any photos they sent.</p>`, yes: "Delete it", no: "Keep it", danger: true })) return;
         await data.deleteEnquiry(e); list.splice(list.indexOf(e), 1); draw(); toast("Message deleted.");

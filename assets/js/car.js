@@ -1,7 +1,7 @@
 import { chrome } from "./lib/chrome.js";
 import { store, defaults, photoUrl, mode } from "./lib/store.js";
 import { html, raw, set, $, $$ } from "./lib/html.js";
-import { gbp, num, title, monthYear } from "./lib/format.js";
+import { gbp, num, title, monthYear, daysUntil } from "./lib/format.js";
 import { drawing } from "./lib/art.js";
 import { bays } from "./lib/bays.js";
 import { check, send, nameRule, contactRule } from "./lib/enquiry.js";
@@ -20,8 +20,8 @@ const placed = (c, m) => m.x !== null && m.x !== undefined && (c.photos.length ?
 const show = c => {
   const name = `${c.year} ${title(c)}`, price = c.status === "sold" ? "Sold" : gbp(c.price), any = c.marks.some(m => placed(c, m));
   document.title = `${name}, ${price} | Carvantage`;
-  const facts = [["Mileage", num(c.miles)], ["MOT until", c.mot && monthYear(c.mot)], ["Fuel", c.fuel], ["Gearbox", c.gearbox], ["Engine", c.engine], ["Type", c.body], ["Colour", c.colour], ["Doors", c.doors], ["Previous owners", c.owners], ["Keys", c.keys], ["Admin fees", "£0"]].filter(f => f[1] !== null && f[1] !== undefined && f[1] !== "");
-  const key = [num(c.miles) + " miles", c.gearbox, c.fuel, c.mot && `MOT to ${monthYear(c.mot)}`].filter(Boolean);
+  const mot = c.mot && daysUntil(c.mot) >= 0 && monthYear(c.mot), facts = [["Mileage", num(c.miles)], mot ? ["MOT until", mot] : ["MOT", c.status !== "sold" && "New one before you collect"], ["Fuel", c.fuel], ["Gearbox", c.gearbox], ["Engine", c.engine], ["Type", c.body], ["Colour", c.colour], ["Doors", c.doors], ["Previous owners", c.owners], ["Keys", c.keys], ["Admin fees", "£0"]].filter(f => f[1] || f[1] === 0);
+  const key = [num(c.miles) + " miles", c.gearbox, c.fuel, mot && `MOT to ${mot}`].filter(Boolean);
   const ask = `Hi, I'm interested in the ${name} at ${gbp(c.price)}.`;
   box.classList.remove("wait");
   set(box, html`<div class="shot${c.photos.length ? "" : " drawn"}"><div class="in"><a class="back" href="cars.html">Back to all cars</a></div>${stage(c)}</div>
@@ -86,11 +86,12 @@ ${c.status === "sold" ? "" : html`<div class="buybar"><b>${price}</b><a class="b
   $("#form")?.addEventListener("submit", async e => {
     e.preventDefault(); if (!check([nameRule, contactRule])) return;
     const v = i => $("#" + i).value.trim(), d = await details, when = v("when");
-    send({ button: $("#form button"), error: $("#err"), done: $("#ask"), whatsapp: d.whatsapp, text: `${ask} ${v("msg")}${when ? ` I could come ${when.charAt(0).toLowerCase() + when.slice(1)}.` : ""}\n${v("name")}`,
+    send({ button: $("#form button"), error: $("#err"), done: $("#ask"), whatsapp: d.whatsapp, text: `${ask} ${v("msg")}${when ? ` When I could come: ${when}.` : ""}\n${v("name")}`,
       body: { kind: "car", car_id: c.id, name: v("name"), contact: v("contact"), message: v("msg"), details: when ? { when } : {} } });
   });
 
   /* for search engines */
+  $("meta[name=description]").content = `${name}${c.variant ? " " + c.variant : ""}, ${key.join(", ")}. ${c.status === "sold" ? "Sold" : price + ", no admin fees"}. Used cars in Altrincham from Carvantage.`;
   const ld = document.createElement("script"); ld.type = "application/ld+json";
   ld.textContent = JSON.stringify({ "@context": "https://schema.org", "@type": "Car", name, brand: c.make, model: c.model, vehicleModelDate: String(c.year), color: c.colour || undefined, fuelType: c.fuel || undefined, vehicleTransmission: c.gearbox || undefined, bodyType: c.body || undefined, mileageFromOdometer: { "@type": "QuantitativeValue", value: c.miles, unitCode: "SMI" }, image: c.photos.slice(0, 6).map(p => photoUrl(p)).filter(u => u.startsWith("http")), offers: { "@type": "Offer", price: c.price, priceCurrency: "GBP", itemCondition: "https://schema.org/UsedCondition", availability: "https://schema.org/" + ({ available: "InStock", reserved: "LimitedAvailability", sold: "SoldOut" })[c.status], url: "https://carvantage.uk/car.html?id=" + c.slug } });
   document.head.append(ld);

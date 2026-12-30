@@ -14,12 +14,17 @@ export const ago = d => {
   return n === 1 ? "yesterday" : n < 14 ? n + " days ago" : shortDate(d);
 };
 export const slugify = s => s.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
-export const int = v => { const n = parseInt(String(v).replace(/[^\d]/g, ""), 10); return Number.isFinite(n) ? n : null; };
+// Whole numbers the way people type them: "£3,495.00" is 3495, "about 84k" is 84000. Null when there's no number.
+export const int = v => {
+  const m = String(v ?? "").match(/(\d[\d,\s]*)(\.\d+)?\s*(k(?![a-z]))?/i); if (!m) return null;
+  return Math.round(+(m[1].replace(/\D/g, "") + (m[2] || "")) * (m[3] ? 1000 : 1));
+};
+export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export const isEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 // UK numbers to the format WhatsApp links need. Returns "" when it isn't a phone number.
 export const waNumber = s => {
-  let d = String(s).replace(/[^\d+]/g, "");
-  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "44" + d.slice(1);
+  let d = String(s).replace(/\(0\)/g, "").replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) d = d.slice(1); else if (d.startsWith("00")) d = d.slice(2); else if (d.startsWith("0")) d = "44" + d.slice(1); else if (/^7\d{9}$/.test(d)) d = "44" + d;
   return /^\d{10,15}$/.test(d) ? d : "";
 };
 export const waLink = (number, text) => "https://wa.me/" + waNumber(number) + (text ? "?text=" + encodeURIComponent(text) : "");

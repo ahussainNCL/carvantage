@@ -14,7 +14,7 @@ const liveData = () => {
   const must = r => {
     if (!r.error) return r.data;
     const m = r.error.message || "";
-    throw new Error(/JWT|expired|Unauthorized/i.test(m) ? "You've been signed out. Sign in again, then retry." : /fetch|network|load failed/i.test(m) ? "You seem to be offline. Nothing was saved, so try again when you're back." : /cars_ready/.test(m) ? "It needs a make, model, year, price and mileage before it can go on the site." : /slug/.test(m) ? "Two cars have the same web address. Save again to fix it." : m);
+    throw new Error(/JWT|expired|Unauthorized/i.test(m) ? "You've been signed out. Sign in again, then retry." : /fetch|network|load failed/i.test(m) ? "You seem to be offline. Nothing was saved, so try again when you're back." : /cars_ready/.test(m) ? "It needs a make, model, year, price and mileage before it can go on the site." : /cars_slug_key/.test(m) ? "Two cars have the same web address. Save again to fix it." : /violates check constraint "(?:cars|car_private)_(\w+?)_check"/.test(m) ? `Check the ${RegExp.$1.replace(/_/g, " ")}. That value doesn't look right.` : m);
   };
   const usingFile = f => [f.path, f.small].filter(Boolean);
   return {

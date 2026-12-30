@@ -41,10 +41,11 @@ const place = (c, m) => new Promise(ok => {
   d.addEventListener("close", () => { d.remove(); ok(out); });
 });
 
-export const editor = async (view, id, { dirty, go }) => {
+export const editor = async (view, id, { dirty, go, onLeave }) => {
   const cars = await data.cars(), found = id && cars.find(c => c.id === id);
   if (id && !found) { set(view, html`<div class="blank"><h2>That car isn't here</h2><p>It may have been deleted.</p><a class="btn" href="#cars">Back to your cars</a></div>`); return; }
-  const c = found || blank(), p = c.private, gone = []; let uploading = 0;
+  const c = found || blank(), p = c.private, gone = [], fresh = []; let uploading = 0;
+  onLeave(() => data.dropPhotos(fresh).catch(() => {})); // photos added but never saved
   const v = i => $("#" + i, view).value.trim();
 
   set(view, html`<div class="head"><div><a class="backl" href="#cars">Back to cars</a><h1 id="h">${found ? title(c) : "Add a car"}</h1></div></div>
@@ -66,10 +67,10 @@ ${field("owners", "Previous owners", input("owners", c.owners, { mode: "numeric"
 <section class="box"><h2>What it comes with</h2><div class="toggles" id="feats"></div><div class="addrow"><label class="sr" for="feat">Something else</label><input class="f" id="feat" placeholder="Something else" maxlength="60" autocomplete="off"><button class="btn o sm" type="button" id="addFeat">Add</button></div></section>
 
 <section class="box private"><h2>Just for you</h2><p class="hint">None of this is on the site.</p><div class="fields three">
-${field("reg", "Registration", input("reg", p.reg, { max: 8 }))}${field("bought_price", "Bought for", input("bought_price", p.bought_price !== null ? num(p.bought_price) : "", { mode: "numeric", ph: "£" }))}${field("bought_on", "Bought on", input("bought_on", p.bought_on, { type: "date" }))}</div>
+${field("reg", "Registration", input("reg", p.reg, { max: 8 }))}${field("bought_price", "Bought for", input("bought_price", p.bought_price !== null ? num(p.bought_price) : "", { mode: "numeric", ph: "£" }))}${field("bought_on", "Bought on", input("bought_on", p.bought_on, { type: "date" }))}${c.status === "sold" ? field("sold_price", "Sold for", input("sold_price", p.sold_price !== null ? num(p.sold_price) : "", { mode: "numeric", ph: "£" })) : ""}</div>
 <h3>What you've spent on it</h3><div id="costs"></div><button class="btn o sm" type="button" id="addCost">Add a cost</button><p class="total" id="total"></p>
 <div style="margin-top:20px">${field("notes", "Notes", html`<textarea class="f" id="notes">${p.notes}</textarea>`)}</div></section>
-${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id="ad">Copy as an advert</button>${c.status !== "draft" ? html`<a class="btn o sm" href="car.html?id=${c.slug}" target="_blank">See it on the site</a>` : ""}<button class="link red" type="button" id="del">Delete this car</button></div>` : ""}
+${found ? html`<div class="acts ends"><button class="btn o sm" type="button" id="ad">Copy as an advert</button>${c.status !== "draft" ? html`<a class="btn o sm" href="car.html?id=${c.slug}" target="_blank">See it on the site</a>` : ""}<button class="link red" type="button" id="del">Delete this car</button></div>` : ""}
 <div class="bar">${c.status === "draft" ? html`<button class="btn" type="button" id="up">Put up for sale</button><button class="btn o" type="submit">Save draft</button>` : html`<label class="sr" for="status">Status</label>${select("status", c.status, STATUS)}<button class="btn" type="submit">Save</button>`}</div></form>`);
 
   /* photos */
@@ -87,7 +88,7 @@ ${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id=
     // The drawing goes once there are photos, so spots marked on it no longer mean anything.
     if (!c.photos.length) c.marks.forEach(m => Object.assign(m, { photo: null, x: null, y: null }));
     uploading += list.length; dirty(true); shots(); const failed = [];
-    for (const f of list) { try { c.photos.push(await data.upload(c.id, await twoSizes(f))); } catch (x) { failed.push(x.message); } uploading--; shots(); }
+    for (const f of list) { try { const up = await data.upload(c.id, await twoSizes(f)); fresh.push(up); c.photos.push(up); } catch (x) { failed.push(x.message); } uploading--; shots(); }
     marks(); if (failed.length) toast(failed.length === 1 ? failed[0] : `${failed.length} photos didn't upload. ${failed[0]}`, true);
   });
 
@@ -102,7 +103,7 @@ ${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id=
   const hist = () => rows($("#hist"), c.history, (h, i) => html`<div class="r" data-i="${i}"><input class="f when" data-k="date" value="${h.date}" aria-label="When" placeholder="Sep 2026" maxlength="20" autocomplete="off"><input class="f grow" data-k="text" value="${h.text}" aria-label="What happened" placeholder="Service at 55,100 miles" maxlength="200" autocomplete="off">${rm("entry")}</div>`);
   const costs = () => { rows($("#costs"), p.costs, (k, i) => html`<div class="r" data-i="${i}"><input class="f grow" data-k="what" value="${k.what}" aria-label="What for" placeholder="MOT" maxlength="80" autocomplete="off"><input class="f amt" data-k="amount" value="${k.amount || ""}" aria-label="How much" inputmode="numeric" placeholder="£" autocomplete="off">${rm("cost")}</div>`, total); total(); };
   const total = () => {
-    const now = { ...p, bought_price: int(v("bought_price")) }, cost = inFor(now), price = c.status === "sold" ? p.sold_price : int(v("price"));
+    const now = { ...p, bought_price: int(v("bought_price")) }, cost = inFor(now), price = int(v(c.status === "sold" ? "sold_price" : "price"));
     $("#total").textContent = cost === null ? "" : `You're in for ${gbp(cost)}.` + (price !== null && price !== undefined ? c.status === "sold" ? ` It sold for ${gbp(price)}, so you made ${gbp(price - cost)}.` : ` At ${gbp(price)} you'd make ${gbp(price - cost)}.` : "");
   };
   const feats = () => { set($("#feats"), html`${[...new Set([...COMMON, ...c.features])].map(f => html`<button type="button" aria-pressed="${c.features.includes(f)}">${f}</button>`)}`); $$("#feats button").forEach(b => b.addEventListener("click", () => { const f = b.textContent, i = c.features.indexOf(f); if (i < 0) c.features.push(f); else c.features.splice(i, 1); b.setAttribute("aria-pressed", i < 0); dirty(true); })); };
@@ -114,6 +115,7 @@ ${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id=
   const readForm = () => {
     TEXT.forEach(k => { c[k] = v(k); }); NUM.forEach(k => { c[k] = int(v(k)); }); c.mot = v("mot") || null;
     Object.assign(p, { reg: v("reg").toUpperCase(), bought_price: int(v("bought_price")), bought_on: v("bought_on") || null, notes: v("notes") });
+    if ($("#sold_price")) p.sold_price = int(v("sold_price"));
   };
   const missing = () => [["make", c.make], ["model", c.model], ["year", c.year], ["price", c.price !== null], ["miles", c.miles !== null]].filter(x => !x[1]).map(x => x[0]);
 
@@ -133,12 +135,12 @@ ${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id=
     if (!c.published_at) { const root = slugify([title(c), c.year].filter(Boolean).join(" ")) || "car"; let s = root, n = 2; while (cars.some(x => x.slug === s && x.id !== c.id)) s = `${root}-${n++}`; c.slug = s; }
     const was = c.status; c.status = status;
     try { await data.save(c, p); } catch (e) { c.status = was; throw e; }
-    data.dropPhotos(gone.splice(0)).catch(() => {}); dirty(false);
+    data.dropPhotos(gone.splice(0)).catch(() => {}); fresh.length = 0; dirty(false);
     toast(status === "draft" ? "Draft saved." : was === "draft" ? `${title(c)} is on the site.` : "Saved. The site shows it now.");
-    if (!found) go("#car-" + c.id); else await editor(view, c.id, { dirty, go });
+    if (!found) go("#car-" + c.id); else await editor(view, c.id, { dirty, go, onLeave });
     return true;
   };
-  $("#ed").addEventListener("input", e => { if (e.target.type !== "file") dirty(true); if (["bought_price", "price"].includes(e.target.id)) total(); });
+  $("#ed").addEventListener("input", e => { if (e.target.type !== "file") dirty(true); if (["bought_price", "price", "sold_price"].includes(e.target.id)) total(); });
   $("#ed").addEventListener("submit", guard(async e => { e.preventDefault(); const b = e.submitter; if (b) b.disabled = true; try { await save($("#status")?.value || "draft"); } finally { if (b) b.disabled = false; } }));
   $("#up")?.addEventListener("click", guard(async e => { const b = e.currentTarget; b.disabled = true; try { await save("available"); } finally { b.disabled = false; } }));
   $("#ad")?.addEventListener("click", guard(async () => {
@@ -148,7 +150,7 @@ ${found ? html`<div class="acts tail"><button class="btn o sm" type="button" id=
   }));
   $("#del")?.addEventListener("click", guard(async () => {
     if (!await ask({ title: `Delete the ${title(c)}?`, body: html`<p>The car, its photos and what you spent on it all go for good. If you've sold it, mark it as sold instead so your profit still adds up.</p>`, yes: "Delete it", no: "Keep it", danger: true })) return;
-    await data.remove(c); dirty(false); toast("Car deleted."); go("#cars");
+    await data.remove({ ...c, photos: [...c.photos, ...gone] }); dirty(false); toast("Car deleted."); go("#cars");
   }));
   shots(); marks(); hist(); costs(); feats();
 };

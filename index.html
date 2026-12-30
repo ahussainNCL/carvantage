@@ -105,8 +105,19 @@
     <dl class="ways">
       <div><dt>Viewings in Altrincham</dt><dd data-viewings>By appointment, seven days a week.</dd></div>
       <div><dt>Email</dt><dd><a data-email href="mailto:sales@carvantage.uk">sales@carvantage.uk</a></dd></div>
-      <div><dt>New stock goes up here first</dt><dd><a data-ig href="https://instagram.com/carvantageuk">Instagram</a> and <a data-fb href="https://facebook.com/carvantageuk">Facebook</a></dd></div>
+      <div data-social><dt>New stock goes up here first</dt><dd><a data-ig href="https://instagram.com/carvantageuk">Instagram</a><span data-and> and </span><a data-fb href="https://facebook.com/carvantageuk">Facebook</a></dd></div>
     </dl></div>
+  <div class="card" id="msgForm" hidden><h3>Send a message</h3><form novalidate class="fields">
+    <div><label class="l" for="name">Your name</label><input type="text" class="f" id="name" maxlength="80" autocomplete="name"><p class="bad" id="name-e" hidden></p></div>
+    <div><label class="l" for="reach">Phone or email</label><input type="text" class="f" id="reach" maxlength="120" autocomplete="tel"><p class="bad" id="reach-e" hidden></p></div>
+    <div><label class="l" for="msg">Your message</label><textarea class="f" id="msg" maxlength="2000" placeholder="A small automatic, under £4,000"></textarea><p class="bad" id="msg-e" hidden></p></div>
+    <div class="pot" aria-hidden="true"><label for="extra-line">Leave this empty</label><input type="text" id="extra-line" tabindex="-1" autocomplete="off"></div>
+    <p class="bad" id="err" role="alert" hidden></p><button class="btn" type="submit">Send message</button>
+    <p class="hint">Your details are only used to reply to you. <a href="privacy.html">How we look after them</a>.</p>
+  </form></div>
+</div>
+<div class="in two faq">
+  <h2>Before you ask</h2>
   <div>
     <details open><summary>Can I test drive it?</summary><p>Yes. Bring your driving licence, and check you're insured to drive the car before you come.</p></details>
     <details><summary>Do you offer finance?</summary><p>No. Cars are paid for by bank transfer once you've seen the car and you're happy with it.</p></details>

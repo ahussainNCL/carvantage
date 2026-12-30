@@ -8,7 +8,7 @@ import { messages, unread } from "./messages.js";
 import { settings } from "./settings.js";
 
 const view = $("#view"), nav = $("#nav");
-let changed = false, here = "", busy = false;
+let changed = false, here = "", busy = false, abandon = null;
 const dirty = x => { changed = x; };
 addEventListener("beforeunload", e => { if (changed) e.preventDefault(); });
 const badge = n => { const b = $("#badge"); b.textContent = n; b.hidden = !n; document.title = (n ? `(${n}) ` : "") + "Carvantage admin"; };
@@ -20,16 +20,24 @@ const route = async () => {
   if (changed) {
     busy = true; history.replaceState(null, "", here); // stay put while they decide
     const leave = await ask({ title: "Leave without saving?", body: html`<p>The changes you've made to this page will be lost.</p>`, yes: "Leave", no: "Stay here", danger: true });
-    busy = false; if (!leave) return; changed = false; history.replaceState(null, "", h);
+    busy = false; if (!leave) return; changed = false; abandon?.(); history.replaceState(null, "", h);
   }
   here = h; const id = h.startsWith("#car-") ? h.slice(5) : null, editing = id || h === "#new";
   document.body.classList.toggle("editing", !!editing);
   $$("a", nav).forEach(a => { if (a.getAttribute("href") === (h === "#messages" || h === "#settings" ? h : "#cars")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  set(view, html`<p class="loading">Loading</p>`); scrollTo(0, 0);
+  // Each screen gets its own box, so one that loads slowly can't land on top of the one you moved on to.
+  const pane = document.createElement("div"); abandon = null;
+  set(pane, html`<p class="loading">Loading</p>`); view.replaceChildren(pane); scrollTo(0, 0);
   try {
-    if (editing) await editor(view, id, { dirty, go }); else if (h === "#messages") { delete view.dataset.tab; await messages(view, badge); } else if (h === "#settings") await settings(view, { dirty, signOut }); else await stock(view);
-  } catch (e) { console.error(e); set(view, html`<div class="blank"><h2>That didn't load</h2><p>${e.message}</p><button class="btn" type="button">Try again</button></div>`); $("button", view).addEventListener("click", route); }
+    if (editing) await editor(pane, id, { dirty, go, onLeave: fn => { if (pane.isConnected) abandon = fn; } }); else if (h === "#messages") await messages(pane, badge); else if (h === "#settings") await settings(pane, { dirty, signOut }); else await stock(pane);
+  } catch (e) { if (!pane.isConnected) return; console.error(e); set(pane, html`<div class="blank"><h2>That didn't load</h2><p>${e.message}</p><button class="btn" type="button">Try again</button></div>`); $("button", pane).addEventListener("click", route); }
 };
+// Coming back to the app after a while: pick up anything that arrived in the meantime.
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || nav.hidden) return;
+  if (here === "#messages") { if (!$(".msg details[open]", view)) route(); return; }
+  try { badge(unread(await data.enquiries())); } catch { /* the next screen will say if something's wrong */ }
+});
 const signOut = async () => { await data.signOut(); changed = false; location.hash = ""; login(); };
 
 const start = async () => {
@@ -56,5 +64,7 @@ if (mode === "off") {
 } else {
   if (mode === "demo") { const d = $("#demo"); d.hidden = false; $(".tosite").hidden = true; $("button", d).addEventListener("click", async () => { await store.reset(); changed = false; location.reload(); }); }
   data.onRecovery(guard(recover)); addEventListener("hashchange", route);
-  if (await data.user()) start(); else login();
+  const bad = new URLSearchParams(location.hash.slice(1)).get("error_code");
+  if (await data.user()) await start(); else login();
+  if (bad) { history.replaceState(null, "", location.pathname); toast("That link has expired or was already used. Ask for a new one.", true); }
 }

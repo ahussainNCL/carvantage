@@ -8,7 +8,7 @@ export const check = rules => {
   for (const [id, test, text] of rules) {
     const i = $("#" + id), e = $("#" + id + "-e"), bad = !test(i.value.trim());
     e.hidden = !bad; e.textContent = bad ? text : ""; i.setAttribute("aria-invalid", bad); i.setAttribute("aria-describedby", id + "-e");
-    if (bad) first ||= i;
+    if (bad) { first ||= i; i.addEventListener("input", () => { e.hidden = true; i.removeAttribute("aria-invalid"); }, { once: true }); }
   }
   first?.focus(); return !first;
 };

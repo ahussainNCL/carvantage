@@ -1,7 +1,7 @@
 // The list of cars, grouped by where they are in the process.
 import { data } from "./data.js";
 import { html, raw, set, $, $$ } from "../lib/html.js";
-import { gbp, num, title, daysSince, daysUntil, int } from "../lib/format.js";
+import { gbp, num, title, daysSince, daysUntil, int, plural } from "../lib/format.js";
 import { drawing } from "../lib/art.js";
 import { photoUrl } from "../lib/store.js";
 import { ask, field, input, guard, toast, STATUS } from "./ui.js";
@@ -17,12 +17,13 @@ const money = c => {
 const flags = c => {
   if (c.status === "sold") return "";
   const f = [], n = c.mot ? daysUntil(c.mot) : null;
-  if (n !== null && n < 0) f.push("MOT has run out"); else if (n !== null && n < 183) f.push(`MOT has ${n < 60 ? n + " days" : Math.floor(n / 30.4) + " months"} left`);
+  if (n !== null && n < 0) f.push("MOT has run out"); else if (n !== null && n < 183) f.push(`MOT has ${n < 60 ? plural(n, "day") : Math.floor(n / 30.4) + " months"} left`);
   if (!c.mot) f.push("No MOT date");
   if (!c.photos.length) f.push("No photos");
   return f.length ? html`<span class="flag">${f.map((x, i) => i ? x.replace("No ", "no ") : x).join(", ")}</span>` : "";
 };
-const age = c => c.status === "draft" ? `Added ${daysSince(c.created_at)} days ago` : c.status === "sold" ? `Sold ${daysSince(c.sold_at)} days ago` : daysSince(c.published_at) === 0 ? "Listed today" : `Listed ${daysSince(c.published_at)} ${daysSince(c.published_at) === 1 ? "day" : "days"} ago`;
+const since = (word, d) => { const n = daysSince(d); return n ? `${word} ${plural(n, "day")} ago` : `${word} today`; };
+const age = c => c.status === "draft" ? since("Added", c.created_at) : c.status === "sold" ? since("Sold", c.sold_at) : since("Listed", c.published_at);
 
 const row = c => html`<li class="crow"><a class="open" href="#car-${c.id}"><span class="mini">${c.photos.length ? html`<img src="${photoUrl(c.photos[0], true)}" alt="">` : raw(drawing(c))}</span>
 <span class="what"><b>${c.year ? c.year + " " : ""}${title(c)}</b><span>${[c.price !== null && c.price !== undefined ? gbp(c.price) : "No price", c.miles !== null && c.miles !== undefined ? num(c.miles) + " miles" : "", c.private.reg].filter(Boolean).join(", ")}</span><small>${age(c)}${c.count ? `, ${c.count} ${c.count === 1 ? "message" : "messages"}` : ""}</small>${money(c) ? html`<small>${money(c)}</small>` : ""}${flags(c)}</span></a>

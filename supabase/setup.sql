@@ -114,6 +114,7 @@ create table if not exists public.enquiries (
   note text not null default ''
 );
 create index if not exists enquiries_created_idx on public.enquiries (created_at desc);
+create index if not exists enquiries_car_idx on public.enquiries (car_id);
 
 -- Stops a bot filling the inbox: at most 20 enquiries in any ten minutes, across everyone.
 create or replace function public.enquiries_limit() returns trigger
@@ -170,7 +171,7 @@ grant select, insert, update, delete on public.car_private to authenticated;
 grant update on public.settings to authenticated;
 grant select, update on public.private_settings to authenticated;
 grant select, update, delete on public.enquiries to authenticated;
-revoke all on function public.is_admin(), public.cars_stamp(), public.enquiries_limit(), public.enquiries_alert() from public;
+revoke all on function public.is_admin(), public.cars_stamp(), public.enquiries_limit(), public.enquiries_alert() from public, anon, authenticated;
 grant execute on function public.is_admin() to anon, authenticated;
 
 drop policy if exists "public cars" on public.cars;

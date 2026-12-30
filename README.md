@@ -32,12 +32,12 @@ Until step 5 is done the site still works: it shows no cars, and every form goes
 - **Just for you.** The registration, what you paid, your costs and your notes sit in a separate table that visitors can't read.
 - **Copy as an advert** turns a car into text for Autotrader or Facebook.
 - **Messages.** Everything sent from the site. Replying moves a message to Replied. Messages over 12 months old are deleted when you open the admin, which is what the privacy page promises.
-- **Settings.** Contact details, a notice across the top of the site, reviews, and alerts on your phone.
+- **Settings.** Contact details, a notice across the top of the site, reviews, alerts on your phone, and spreadsheets of your cars and messages to keep as a backup.
 
 ## Good to know
 
 - **Free Supabase projects pause after a week without activity.** `.github/workflows/keep-awake.yml` reads the site's settings once a day to prevent that. GitHub switches scheduled jobs off after 60 days without a commit and emails you first. Turn it back on under **Actions** if that happens.
-- **Backups.** The free plan doesn't include them. Every so often, download the `cars`, `car_private` and `enquiries` tables as CSV from the Supabase table editor.
+- **Backups.** The free plan doesn't include them. Once a month, press **Download cars** and **Download messages** in the admin settings and keep the files somewhere private.
 - **Photos** are shrunk before upload, so 1 GB of free storage holds roughly 200 cars at 15 photos each. Deleting a car deletes its photos.
 - **Link previews.** Sharing a car on WhatsApp or Facebook shows the Carvantage picture, not that car's photo, because those apps don't run the page's JavaScript.
 

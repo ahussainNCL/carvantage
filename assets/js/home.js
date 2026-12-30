@@ -1,9 +1,10 @@
 import { chrome } from "./lib/chrome.js";
-import { store, defaults } from "./lib/store.js";
+import { store, getDetails, mode } from "./lib/store.js";
 import { html, set, $, $$ } from "./lib/html.js";
 import { waLink } from "./lib/format.js";
 import { car, mud, spotOn } from "./lib/art.js";
 import { torch } from "./lib/torch.js";
+import { check, send, nameRule, contactRule } from "./lib/enquiry.js";
 import { bays, chips, typesIn, countLine, range, paintRange, nothing, failed } from "./lib/bays.js";
 
 /* ---- Inspected, Prepped, Ready ---- */
@@ -36,13 +37,13 @@ const SHOW = 9;
   const box = $("#bays"), count = $("#count");
   let all;
   try { all = (await store.cars()).filter(c => c.status !== "sold"); }
-  catch { set(box, failed(defaults, waLink)); return; }
+  catch { set(box, failed(await getDetails(), waLink)); return; }
   finally { box.classList.remove("wait"); }
-  if (!all.length) { set(box, nothing(defaults, waLink)); return; }
+  if (!all.length) { set(box, nothing(await getDetails(), waLink)); return; }
   const budget = $("#budget"), form = $("#filter"), useful = all.length > 4;
   if (useful) { range(budget, all); const t = typesIn(all); if (t.length > 1) set($("#types"), chips(t)); form.hidden = false; $("#find").classList.remove("solo"); }
   const draw = () => {
-    const max = useful ? +budget.value : 0, type = $("#types input:checked")?.value || "";
+    const max = useful && +budget.value < +budget.max ? +budget.value : 0, type = $("#types input:checked")?.value || "";
     const list = all.filter(c => (!max || c.price <= max) && (!type || c.body === type));
     if (useful) paintRange(budget);
     count.textContent = countLine(list.length, type, max);
@@ -51,6 +52,17 @@ const SHOW = 9;
   };
   form.addEventListener("input", draw); draw();
 })();
+
+/* ---- message ---- */
+if (mode !== "off") {
+  $("#msgForm").hidden = false;
+  $("#msgForm form").addEventListener("submit", async e => {
+    e.preventDefault(); if (!check([nameRule, ["reach", ...contactRule.slice(1)], ["msg", v => v, "Write a line about what you're after."]])) return;
+    const v = i => $("#" + i).value.trim(), d = await getDetails();
+    send({ button: $("#msgForm button"), error: $("#err"), done: $("#msgForm"), whatsapp: d.whatsapp, text: `${v("msg")}\n${v("name")}`,
+      body: { kind: "general", name: v("name"), contact: v("reach"), message: v("msg") } });
+  });
+}
 
 chrome().then(d => {
   const r = (d.reviews || []).filter(x => x.text);
